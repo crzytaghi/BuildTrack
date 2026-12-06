@@ -18,7 +18,7 @@ export type RecentExpense = {
 };
 export type ProjectSpend = { name: string; budget: number; actual: number };
 export type MonthSpend = { month: string; amount: number };
-export type CategorySpend = { name: string; amount: number };
+export type CategorySpend = { name: string; amount: number; subs?: { name: string; amount: number }[] };
 
 export function computeKpis(projects: ProjectItem[], expenses: ExpenseItem[]): Kpi[] {
   const totalBudget = projects.reduce((sum, p) => sum + (p.budgetTotal ?? 0), 0);
@@ -89,13 +89,18 @@ export function computeSpendByMonth(expenses: ExpenseItem[]): MonthSpend[] {
 }
 
 export function computeSpendByCategory(categories: Category[], expenses: ExpenseItem[]): CategorySpend[] {
+  const sumFor = (id: string) => expenses.filter((e) => e.categoryId === id).reduce((sum, e) => sum + e.amount, 0);
   return categories
-    .map((cat) => ({
-      name: cat.name,
-      amount: expenses
-        .filter((e) => e.categoryId === cat.id)
-        .reduce((sum, e) => sum + e.amount, 0),
-    }))
+    .filter((cat) => !cat.parentId)
+    .map((main) => {
+      const subs = categories
+        .filter((c) => c.parentId === main.id)
+        .map((c) => ({ name: c.name, amount: sumFor(c.id) }))
+        .filter((c) => c.amount !== 0)
+        .sort((a, b) => b.amount - a.amount);
+      const amount = sumFor(main.id) + subs.reduce((sum, c) => sum + c.amount, 0);
+      return subs.length > 0 ? { name: main.name, amount, subs } : { name: main.name, amount };
+    })
     .filter((c) => c.amount > 0)
     .sort((a, b) => b.amount - a.amount);
 }

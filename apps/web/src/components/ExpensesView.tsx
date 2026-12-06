@@ -1,4 +1,6 @@
 import type { BudgetLineItem, Category, ExpenseFormState, ExpenseItem, ProjectItem, VendorItem } from '../types/projects';
+import CategoryPicker from './CategoryPicker';
+import { buildCategoryTree, categoryLabel } from '../lib/categoryTree';
 
 type Props = {
   projects: ProjectItem[];
@@ -28,6 +30,7 @@ type Props = {
   onRequestDeleteExpense: (id: string | null) => void;
   onDeleteExpense: (id: string) => void;
   onManageCategories: () => void;
+  onCreateCategory: (name: string, parentId: string) => Promise<Category | null>;
   receiptFile: File | null;
   onReceiptFileChange: (file: File | null) => void;
   onViewReceipt: (expenseId: string) => void;
@@ -58,6 +61,7 @@ const ExpensesView = ({
   onRequestDeleteExpense,
   onDeleteExpense,
   onManageCategories,
+  onCreateCategory,
   receiptFile,
   onReceiptFileChange,
   onViewReceipt,
@@ -93,9 +97,16 @@ const ExpensesView = ({
               className="rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800"
             >
               <option value="">All Categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
+              {buildCategoryTree(categories).map(({ main, subs }) =>
+                subs.length === 0 ? (
+                  <option key={main.id} value={main.id}>{main.name}</option>
+                ) : (
+                  <optgroup key={main.id} label={main.name}>
+                    <option value={main.id}>All {main.name}</option>
+                    {subs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </optgroup>
+                ),
+              )}
             </select>
             <input
               type="date"
@@ -194,16 +205,13 @@ const ExpensesView = ({
                         step="0.01"
                         className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${missingAmount ? errorClass : ''}`}
                       />
-                      <select
+                      <CategoryPicker
+                        categories={categories}
                         value={form.categoryId}
-                        onChange={(e) => onFormChange({ ...form, categoryId: e.target.value })}
-                        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${missingCategory ? errorClass : ''}`}
-                      >
-                        <option value="">Select category</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
+                        onChange={(categoryId) => onFormChange({ ...form, categoryId })}
+                        invalid={missingCategory}
+                        onCreate={onCreateCategory}
+                      />
                       <select
                         value={form.lineItemId}
                         onChange={(e) => onFormChange({ ...form, lineItemId: e.target.value })}
@@ -267,7 +275,7 @@ const ExpensesView = ({
                   ) : (
                     expenses.slice().sort((a, b) => b.expenseDate.localeCompare(a.expenseDate)).map((expense) => {
                       const projectName = projects.find((p) => p.id === expense.projectId)?.name ?? 'Unknown';
-                      const categoryName = categories.find((c) => c.id === expense.categoryId)?.name ?? expense.categoryId;
+                      const categoryName = categoryLabel(expense.categoryId, categories);
                       const vendorName = vendors.find((v) => v.id === expense.vendorId)?.name ?? expense.vendorId;
                       const lineItemDesc = expense.lineItemId
                         ? budgetLineItems.find((li) => li.id === expense.lineItemId)?.description

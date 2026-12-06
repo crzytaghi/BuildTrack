@@ -273,6 +273,9 @@ describe('Field users', () => {
       ['POST', '/vendors', { name: 'X' }],
       ['DELETE', '/vendors/vendor_1'],
       ['POST', '/categories', { name: 'X' }],
+      ['PATCH', '/categories/cat_1', { name: 'X' }],
+      ['DELETE', '/categories/cat_1'],
+      ['POST', '/categories/apply-template', {}],
       ['PATCH', '/company/me', { name: 'X' }],
       ['GET', '/projects/proj_1/members'],
     ];

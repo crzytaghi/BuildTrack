@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useProjectDetail } from '../hooks/useProjectDetail';
 import { useDocumentManager } from '../hooks/useDocumentManager';
+import { createSubcategory } from '../lib/categoryApi';
 import CategoryModal from './CategoryModal';
 import OverviewTab  from './project-detail/OverviewTab';
 import BudgetTab    from './project-detail/BudgetTab';
@@ -47,6 +48,12 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
     vendors, categories, setCategories,
     loading, error,
   } = useProjectDetail(projectId, token);
+
+  const handleCreateCategory = async (name: string, parentId: string) => {
+    const created = await createSubcategory(token, name, parentId);
+    if (created) setCategories((prev) => [...prev, created]);
+    return created;
+  };
 
   const docManager = useDocumentManager(projectId, token, activeTab);
 
@@ -167,6 +174,7 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
           token={token}
           projectId={projectId}
           onManageCategories={() => setCategoryModalOpen(true)}
+          onCreateCategory={handleCreateCategory}
         />
       )}
       {activeTab === 'tasks' && (
@@ -187,6 +195,7 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
           projectId={projectId}
           token={token}
           onManageCategories={() => setCategoryModalOpen(true)}
+          onCreateCategory={handleCreateCategory}
         />
       )}
       {activeTab === 'settings' && (

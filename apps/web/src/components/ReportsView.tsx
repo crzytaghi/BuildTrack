@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getApiBase } from '../lib/api';
 import type { BudgetLineItem, Category, ExpenseItem, ProjectItem, VendorItem } from '../types/projects';
+import { buildCategoryTree, categoryLabel, mainCategoryId } from '../lib/categoryTree';
 
 const API_BASE = getApiBase();
 const fmtFull = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -140,7 +141,12 @@ const ReportsView = ({ token }: Props) => {
   const dimensionItems = useMemo(() => {
     if (dimension === 'project')  return projects.map(p  => ({ id: p.id,  name: p.name }));
     if (dimension === 'vendor')   return vendors.map(v   => ({ id: v.id,  name: v.name }));
-    if (dimension === 'category') return categories.map(c => ({ id: c.id, name: c.name }));
+    if (dimension === 'category') {
+      return buildCategoryTree(categories).flatMap(({ main, subs }) => [
+        { id: main.id, name: subs.length > 0 ? `${main.name} (all)` : main.name },
+        ...subs.map(c => ({ id: c.id, name: `${main.name} › ${c.name}` })),
+      ]);
+    }
     return [];
   }, [dimension, projects, vendors, categories]);
 
@@ -169,7 +175,7 @@ const ReportsView = ({ token }: Props) => {
       if (end   && e.expenseDate > end)   return false;
       if (dimension === 'project'  && e.projectId  !== selectedId) return false;
       if (dimension === 'vendor'   && e.vendorId   !== selectedId) return false;
-      if (dimension === 'category' && e.categoryId !== selectedId) return false;
+      if (dimension === 'category' && e.categoryId !== selectedId && mainCategoryId(e.categoryId, categories) !== selectedId) return false;
       return true;
     });
 
@@ -190,7 +196,7 @@ const ReportsView = ({ token }: Props) => {
     const lookupLabel = () => {
       if (dimension === 'project')  return projects.find(p => p.id === selectedId)?.name ?? selectedId;
       if (dimension === 'vendor')   return vendors.find(v => v.id === selectedId)?.name ?? selectedId;
-      return categories.find(c => c.id === selectedId)?.name ?? selectedId;
+      return categoryLabel(selectedId, categories);
     };
 
     const rows: ReportRow[] = filtered.map(e => ({
@@ -198,7 +204,7 @@ const ReportsView = ({ token }: Props) => {
       date:         e.expenseDate,
       projectName:  projects.find(p => p.id === e.projectId)?.name    ?? e.projectId,
       vendorName:   vendors.find(v => v.id === e.vendorId)?.name      ?? e.vendorId,
-      categoryName: categories.find(c => c.id === e.categoryId)?.name ?? e.categoryId,
+      categoryName: categoryLabel(e.categoryId, categories),
       lineItem:     e.lineItemId ? (lineItemMap[e.lineItemId] ?? '—') : '—',
       description:  e.description,
       amount:       e.amount,

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { getApiBase } from '../../lib/api';
 import type { BudgetLineItem, Category, ExpenseItem } from '../../types/projects';
+import CategoryPicker from '../CategoryPicker';
+import { categoryLabel } from '../../lib/categoryTree';
 
 const API_BASE = getApiBase();
 const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -20,6 +22,7 @@ type FormProps = {
   categories:         Category[];
   lineItems:          BudgetLineItem[];
   onManageCategories: () => void;
+  onCreateCategory:   (name: string, parentId: string) => Promise<Category | null>;
   onSubmit:           () => void;
   onCancel:           () => void;
   onRequestDelete:    () => void;
@@ -27,7 +30,7 @@ type FormProps = {
   onConfirmDelete:    () => void;
 };
 
-const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletingId, vendors, categories, lineItems, onManageCategories, onSubmit, onCancel, onRequestDelete, onCancelDelete, onConfirmDelete }: FormProps) => (
+const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletingId, vendors, categories, lineItems, onManageCategories, onCreateCategory, onSubmit, onCancel, onRequestDelete, onCancelDelete, onConfirmDelete }: FormProps) => (
   <div className="rounded-2xl border border-slate-800 bg-surface/60 p-5">
     <div className="flex items-center justify-between">
       <div className="text-sm font-semibold text-slate-200">{isEditing ? 'Edit Expense' : 'New Expense'}</div>
@@ -59,14 +62,13 @@ const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletin
         min="0" step="0.01"
         className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.amount ? errorClass : ''}`}
       />
-      <select
+      <CategoryPicker
+        categories={categories}
         value={form.categoryId}
-        onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
-        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.categoryId ? errorClass : ''}`}
-      >
-        <option value="">Select category</option>
-        {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
+        onChange={(categoryId) => setForm((p) => ({ ...p, categoryId }))}
+        invalid={submitAttempted && !form.categoryId}
+        onCreate={onCreateCategory}
+      />
       <select
         value={form.lineItemId}
         onChange={(e) => setForm((p) => ({ ...p, lineItemId: e.target.value }))}
@@ -121,9 +123,10 @@ type Props = {
   projectId:          string;
   token:              string;
   onManageCategories: () => void;
+  onCreateCategory:   (name: string, parentId: string) => Promise<Category | null>;
 };
 
-const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, projectId, token, onManageCategories }: Props) => {
+const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, projectId, token, onManageCategories, onCreateCategory }: Props) => {
   const [createOpen,       setCreateOpen]       = useState(false);
   const [submitAttempted,  setSubmitAttempted]  = useState(false);
   const [editingId,        setEditingId]        = useState<string | null>(null);
@@ -187,6 +190,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
     form, setForm, submitAttempted, error,
     vendors, categories, lineItems,
     onManageCategories,
+    onCreateCategory,
     onSubmit: handleSubmit,
     onCancel: closeForm,
     onRequestDelete: () => setDeletingId(editingId),
@@ -245,7 +249,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
                       </div>
                     );
                   }
-                  const categoryName = categories.find((c) => c.id === expense.categoryId)?.name ?? expense.categoryId;
+                  const categoryName = categoryLabel(expense.categoryId, categories);
                   const vendorName   = vendors.find((v) => v.id === expense.vendorId)?.name ?? expense.vendorId;
                   const lineItemDesc = expense.lineItemId ? lineItems.find((li) => li.id === expense.lineItemId)?.description : undefined;
                   return (

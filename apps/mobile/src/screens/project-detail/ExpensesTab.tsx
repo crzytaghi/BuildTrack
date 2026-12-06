@@ -6,6 +6,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../../context/AuthContext';
 import { getApiBase } from '../../lib/api';
 import PickerModal from '../../components/PickerModal';
+import CategoryPickerModal from '../../components/CategoryPickerModal';
+import { categoryLabel } from '../../lib/categoryTree';
 import { colors, fontSize, radius, spacing } from '../../theme';
 import type { BudgetLineItem, Category, ExpenseItem, ProjectItem, VendorItem } from '../../types';
 import type { ProjectsStackParamList } from '../../navigation/ProjectsStack';
@@ -138,7 +140,7 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
           <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginBottom: spacing.xs }}>Category *</Text>
           <TouchableOpacity onPress={() => setOpenPicker('category')} style={{ backgroundColor: colors.inputBg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, marginBottom: spacing.md }}>
             <Text style={{ color: form.categoryId ? colors.textPrimary : colors.textMuted }}>
-              {form.categoryId ? categories.find((c) => c.id === form.categoryId)?.name : 'Select category'}
+              {form.categoryId ? categoryLabel(form.categoryId, categories) : 'Select category'}
             </Text>
           </TouchableOpacity>
 
@@ -207,12 +209,11 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
         onSelect={(opt) => setForm((p) => ({ ...p, vendorId: opt.id }))}
         onClose={() => setOpenPicker(null)}
       />
-      <PickerModal
+      <CategoryPickerModal
         visible={openPicker === 'category'}
-        title="Select Category"
-        options={categories.map((c) => ({ id: c.id, label: c.name }))}
+        categories={categories}
         selectedId={form.categoryId}
-        onSelect={(opt) => setForm((p) => ({ ...p, categoryId: opt.id }))}
+        onSelect={(categoryId) => setForm((p) => ({ ...p, categoryId }))}
         onClose={() => setOpenPicker(null)}
         onManageCategories={() => navigation.navigate('Categories', { onCategoriesChange: setCategories })}
       />
