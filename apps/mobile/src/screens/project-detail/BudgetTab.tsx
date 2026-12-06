@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import { colors, fontSize, radius, spacing } from '../../theme';
 import type { BudgetLineItem, Category, ExpenseItem, ProjectItem } from '../../types';
+import { categoryLabel } from '../../lib/categoryTree';
 
 const fmt = (n: number) =>
   n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : n >= 1_000 ? `$${(n / 1_000).toFixed(1)}k` : `$${n.toLocaleString()}`;
@@ -13,7 +14,6 @@ type Props = {
 };
 
 const BudgetTab = ({ lineItems, expenses, categories }: Props) => {
-  const categoryMap = Object.fromEntries(categories.map((c) => [c.id, c.name]));
 
   const spendByLineItem: Record<string, number> = {};
   expenses.forEach((e) => {
@@ -43,7 +43,7 @@ const BudgetTab = ({ lineItems, expenses, categories }: Props) => {
           <View key={li.id} style={{ backgroundColor: colors.cardBg, padding: spacing.lg, borderRadius: radius.lg, marginBottom: spacing.md }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs }}>
               <Text style={{ color: colors.textPrimary, fontWeight: '600', flex: 1 }} numberOfLines={1}>{li.description}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: fontSize.xs, marginLeft: spacing.sm }}>{categoryMap[li.categoryId] ?? ''}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: fontSize.xs, marginLeft: spacing.sm }}>{categoryLabel(li.categoryId, categories)}</Text>
             </View>
             <View style={{ height: 6, backgroundColor: colors.inputBg, borderRadius: radius.full, overflow: 'hidden', marginBottom: spacing.sm }}>
               <View style={{ height: 6, width: `${Math.round(progress * 100)}%`, backgroundColor: overBudget ? colors.errorText : colors.primary, borderRadius: radius.full }} />

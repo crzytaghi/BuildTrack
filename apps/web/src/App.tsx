@@ -22,6 +22,7 @@ import TeamView from './components/TeamView';
 import VendorsView from './components/VendorsView';
 import { useAuth } from './hooks/useAuth';
 import { useCategories } from './hooks/useCategories';
+import { createSubcategory } from './lib/categoryApi';
 import { useExpenses } from './hooks/useExpenses';
 import { useProjects } from './hooks/useProjects';
 import { useTasks } from './hooks/useTasks';
@@ -300,6 +301,11 @@ const AppShell = () => {
                   onRequestDeleteExpense={expenses.setDeletingExpenseId}
                   onDeleteExpense={expenses.handleExpenseDelete}
                   onManageCategories={() => setCategoryModalOpen(true)}
+                  onCreateCategory={async (name, parentId) => {
+                    const created = await createSubcategory(auth.token ?? '', name, parentId);
+                    if (created) categories.setCategories((prev) => [...prev, created]);
+                    return created;
+                  }}
                   receiptFile={expenses.receiptFile}
                   onReceiptFileChange={expenses.setReceiptFile}
                   onViewReceipt={expenses.handleViewReceipt}

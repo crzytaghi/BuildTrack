@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Sidebar from '../Sidebar';
 import ProjectsView from '../ProjectsView';
 import VendorsView from '../VendorsView';
+import ExpensesTab from '../project-detail/ExpensesTab';
 import { CurrentUserProvider } from '../../context/CurrentUserContext';
 import type { Role } from '../../types/projects';
 
@@ -69,5 +70,33 @@ describe('VendorsView', () => {
     expect(screen.queryByRole('button', { name: 'Add Vendor' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Project ExpensesTab', () => {
+  const props = {
+    expenses: [], setExpenses: vi.fn(), lineItems: [], vendors: [], categories: [],
+    projectId: 'p1', token: 't', onManageCategories: vi.fn(), onCreateCategory: vi.fn(), onExpenseDataChanged: vi.fn(),
+  };
+
+  it('offers CSV import to managers only, and never loads import history for field users', () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ data: [] }))));
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = render(
+      <CurrentUserProvider value={userWith('field')}>
+        <ExpensesTab {...props} />
+      </CurrentUserProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Import CSV' })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    unmount();
+
+    render(
+      <CurrentUserProvider value={userWith('manager')}>
+        <ExpensesTab {...props} />
+      </CurrentUserProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Import CSV' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

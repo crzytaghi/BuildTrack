@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
+import type { CategorySpend } from "../lib/dashboardUtils";
 
 type Kpi = { label: string; value: string; tone: string };
 type TaskDueSoon = { id: string; title: string; dueDate?: string; projectName: string };
 type RecentExpense = { id: string; vendorName: string; projectName: string; amount: number; expenseDate: string };
 type ProjectSpend = { name: string; budget: number; actual: number };
 type MonthSpend = { month: string; amount: number };
-type CategorySpend = { name: string; amount: number };
 
 type Props = {
   userName: string;
@@ -164,6 +164,12 @@ const DashboardView = ({ userName, companyName, kpis, tasksDueSoon, recentExpens
                       style={{ width: `${Math.round((c.amount / maxCatVal) * 100)}%` }}
                     />
                   </div>
+                  {c.subs && (
+                    <div className="mt-1 truncate text-[11px] text-slate-500">
+                      {c.subs.slice(0, 3).map((s) => `${s.name} ${fmt.format(s.amount)}`).join(' · ')}
+                      {c.subs.length > 3 && ` · +${c.subs.length - 3} more`}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

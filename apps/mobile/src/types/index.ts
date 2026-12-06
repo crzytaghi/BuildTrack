@@ -52,11 +52,15 @@ export type ExpenseItem = {
   description: string;
   expenseDate: string;
   lineItemId?: string;
+  invoiceNumber?: string;
+  importId?: string;
 };
 
 export type Category = {
   id: string;
   name: string;
+  parentId?: string | null;
+  keywords?: string[];
 };
 
 export type BudgetLineItem = {

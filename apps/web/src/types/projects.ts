@@ -119,11 +119,15 @@ export type ExpenseItem = {
   receiptFileKey?: string;
   receiptFileName?: string;
   receiptMimeType?: string;
+  invoiceNumber?: string;
+  importId?: string;
 };
 
 export type Category = {
   id: string;
   name: string;
+  parentId?: string | null;
+  keywords?: string[];
 };
 
 export type ExpenseFormState = {
@@ -134,6 +138,7 @@ export type ExpenseFormState = {
   categoryId: string;
   expenseDate: string;
   lineItemId: string;
+  invoiceNumber: string;
 };
 
 export type BudgetLineItem = {

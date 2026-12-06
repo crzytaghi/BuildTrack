@@ -154,3 +154,24 @@ describe('computeSpendByCategory', () => {
     expect(result[1].name).toBe('Materials');
   });
 });
+
+describe('computeSpendByCategory with subcategories', () => {
+  it('rolls subcategory spend up to the main category and lists subs by amount', () => {
+    const categories: Category[] = [
+      { id: 'framing', name: 'Framing' },
+      { id: 'labor', name: 'Framing Labor', parentId: 'framing' },
+      { id: 'lumber', name: 'Lumber & Siding', parentId: 'framing' },
+      { id: 'trusses', name: 'Trusses', parentId: 'framing' },
+      { id: 'legacy', name: 'Other' },
+    ];
+    const expenses = [
+      makeExpense({ id: 'e1', categoryId: 'labor', amount: 100 }),
+      makeExpense({ id: 'e2', categoryId: 'lumber', amount: 300 }),
+      makeExpense({ id: 'e3', categoryId: 'legacy', amount: 50 }),
+    ];
+    expect(computeSpendByCategory(categories, expenses)).toEqual([
+      { name: 'Framing', amount: 400, subs: [{ name: 'Lumber & Siding', amount: 300 }, { name: 'Framing Labor', amount: 100 }] },
+      { name: 'Other', amount: 50 },
+    ]);
+  });
+});

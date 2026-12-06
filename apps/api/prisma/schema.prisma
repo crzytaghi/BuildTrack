@@ -8,18 +8,19 @@ datasource db {
 }
 
 model Company {
-  id                   String     @id @default(uuid())
+  id                   String          @id @default(uuid())
   name                 String
   address              String?
   phone                String?
   timezone             String?
-  companySetupComplete Boolean    @default(false)
+  companySetupComplete Boolean         @default(false)
   users                User[]
   projects             Project[]
   vendors              Vendor[]
   categories           Category[]
   documents            Document[]
   invoices             Invoice[]
+  expenseImports       ExpenseImport[]
   invites              Invite[]
 }
 
@@ -48,22 +49,23 @@ model Session {
 }
 
 model Project {
-  id          String           @id
-  companyId   String
-  company     Company          @relation(fields: [companyId], references: [id])
-  name        String
-  status      String           @default("planning")
-  startDate   String?
-  endDate     String?
-  budgetTotal Float?
-  notes       String?
-  tasks       Task[]
-  expenses    Expense[]
-  lineItems   BudgetLineItem[]
-  quotes      Quote[]
-  documents   Document[]
-  invoices    Invoice[]
-  members     ProjectMember[]
+  id             String           @id
+  companyId      String
+  company        Company          @relation(fields: [companyId], references: [id])
+  name           String
+  status         String           @default("planning")
+  startDate      String?
+  endDate        String?
+  budgetTotal    Float?
+  notes          String?
+  tasks          Task[]
+  expenses       Expense[]
+  lineItems      BudgetLineItem[]
+  quotes         Quote[]
+  documents      Document[]
+  invoices       Invoice[]
+  members        ProjectMember[]
+  expenseImports ExpenseImport[]
 
   @@index([companyId])
 }
@@ -132,10 +134,15 @@ model Category {
   companyId String
   company   Company          @relation(fields: [companyId], references: [id])
   name      String
+  parentId  String?
+  parent    Category?        @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children  Category[]       @relation("CategoryTree")
+  keywords  String[]         @default([])
   expenses  Expense[]
   lineItems BudgetLineItem[]
 
   @@index([companyId])
+  @@index([parentId])
 }
 
 model Vendor {
@@ -166,14 +173,35 @@ model Expense {
   receiptFileKey  String?
   receiptFileName String?
   receiptMimeType String?
+  invoiceNumber   String?
+  importId        String?
   project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   category        Category        @relation(fields: [categoryId], references: [id])
   vendor          Vendor          @relation(fields: [vendorId], references: [id])
   lineItem        BudgetLineItem? @relation(fields: [lineItemId], references: [id])
+  import          ExpenseImport?  @relation(fields: [importId], references: [id], onDelete: SetNull)
 
   @@index([projectId])
   @@index([categoryId])
   @@index([vendorId])
+  @@index([importId])
+}
+
+model ExpenseImport {
+  id        String    @id
+  companyId String
+  projectId String
+  fileName  String
+  rowCount  Int
+  total     Float
+  createdAt String
+  /// Vendors this import created, so undo can remove the ones nothing else uses.
+  vendorIds String[]  @default([])
+  company   Company   @relation(fields: [companyId], references: [id])
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  expenses  Expense[]
+
+  @@index([projectId])
 }
 
 model BudgetLineItem {
@@ -210,11 +238,11 @@ model Quote {
 }
 
 model Invoice {
-  id            String          @id
+  id            String            @id
   companyId     String
   projectId     String
   invoiceNumber String
-  status        String          @default("draft")
+  status        String            @default("draft")
   clientName    String
   clientEmail   String
   clientAddress String?
@@ -224,8 +252,8 @@ model Invoice {
   notes         String?
   createdAt     String
   updatedAt     String
-  company       Company         @relation(fields: [companyId], references: [id])
-  project       Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  company       Company           @relation(fields: [companyId], references: [id])
+  project       Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
   lineItems     InvoiceLineItem[]
 
   @@index([companyId])

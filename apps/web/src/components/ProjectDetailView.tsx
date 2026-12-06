@@ -4,6 +4,7 @@ import { useProjectDetail } from '../hooks/useProjectDetail';
 import { useDocumentManager } from '../hooks/useDocumentManager';
 import { useRole } from '../context/CurrentUserContext';
 import { canManage } from '../lib/permissions';
+import { createSubcategory } from '../lib/categoryApi';
 import CategoryModal from './CategoryModal';
 import OverviewTab  from './project-detail/OverviewTab';
 import BudgetTab    from './project-detail/BudgetTab';
@@ -52,8 +53,15 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
     lineItems, setLineItems,
     quotes,   setQuotes,
     vendors, categories, setCategories,
+    refreshExpenseData,
     loading, error,
   } = useProjectDetail(projectId, token, role);
+
+  const handleCreateCategory = async (name: string, parentId: string) => {
+    const created = await createSubcategory(token, name, parentId);
+    if (created) setCategories((prev) => [...prev, created]);
+    return created;
+  };
 
   const docManager = useDocumentManager(projectId, token, activeTab);
 
@@ -177,6 +185,7 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
           token={token}
           projectId={projectId}
           onManageCategories={() => setCategoryModalOpen(true)}
+          onCreateCategory={handleCreateCategory}
         />
       )}
       {activeTab === 'tasks' && (
@@ -197,6 +206,8 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
           projectId={projectId}
           token={token}
           onManageCategories={() => setCategoryModalOpen(true)}
+          onCreateCategory={handleCreateCategory}
+          onExpenseDataChanged={refreshExpenseData}
         />
       )}
       {activeTab === 'settings' && (

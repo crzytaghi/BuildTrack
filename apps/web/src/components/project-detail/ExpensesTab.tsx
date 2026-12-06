@@ -3,121 +3,14 @@ import { getApiBase } from '../../lib/api';
 import { useRole } from '../../context/CurrentUserContext';
 import { canManage } from '../../lib/permissions';
 import type { BudgetLineItem, Category, ExpenseItem } from '../../types/projects';
+import ExpenseForm, { emptyExpenseForm, type ExpenseFormValues } from './ExpenseForm';
+import { categoryLabel } from '../../lib/categoryTree';
+import { useImportHistory } from '../../hooks/useImportHistory';
+import ExpenseImportModal from '../expense-import/ExpenseImportModal';
+import ImportHistory from '../expense-import/ImportHistory';
 
 const API_BASE = getApiBase();
 const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const errorClass = 'ring-1 ring-red-500/60 border border-red-500/60';
-
-type ExpenseForm = { vendorId: string; description: string; amount: string; categoryId: string; expenseDate: string; lineItemId: string };
-const emptyForm: ExpenseForm = { vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '' };
-
-type FormProps = {
-  form:               ExpenseForm;
-  setForm:            React.Dispatch<React.SetStateAction<ExpenseForm>>;
-  submitAttempted:    boolean;
-  error:              string | null;
-  isEditing:          boolean;
-  deletingId:         string | null;
-  vendors:            { id: string; name: string }[];
-  categories:         Category[];
-  lineItems:          BudgetLineItem[];
-  canManage:          boolean;
-  onManageCategories: () => void;
-  onSubmit:           () => void;
-  onCancel:           () => void;
-  onRequestDelete:    () => void;
-  onCancelDelete:     () => void;
-  onConfirmDelete:    () => void;
-};
-
-const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletingId, vendors, categories, lineItems, canManage, onManageCategories, onSubmit, onCancel, onRequestDelete, onCancelDelete, onConfirmDelete }: FormProps) => (
-  <div className="rounded-2xl border border-slate-800 bg-surface/60 p-5">
-    <div className="flex items-center justify-between">
-      <div className="text-sm font-semibold text-slate-200">{isEditing ? 'Edit Expense' : 'New Expense'}</div>
-      <button className="text-xs uppercase tracking-wide text-slate-400" onClick={onCancel}>Cancel</button>
-    </div>
-    {error && (
-      <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</div>
-    )}
-    <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-      <select
-        value={form.vendorId}
-        onChange={(e) => setForm((p) => ({ ...p, vendorId: e.target.value }))}
-        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.vendorId ? errorClass : ''}`}
-      >
-        <option value="">Select vendor</option>
-        {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-      </select>
-      <input
-        value={form.description}
-        onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-        placeholder="Description"
-        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.description.trim() ? errorClass : ''}`}
-      />
-      <input
-        type="number"
-        value={form.amount}
-        onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
-        placeholder="Amount ($)"
-        min="0" step="0.01"
-        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.amount ? errorClass : ''}`}
-      />
-      <select
-        value={form.categoryId}
-        onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
-        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.categoryId ? errorClass : ''}`}
-      >
-        <option value="">Select category</option>
-        {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
-      {canManage && (
-      <select
-        value={form.lineItemId}
-        onChange={(e) => setForm((p) => ({ ...p, lineItemId: e.target.value }))}
-        className="rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800"
-      >
-        <option value="">No line item (optional)</option>
-        {lineItems.map((li) => <option key={li.id} value={li.id}>{li.description}</option>)}
-      </select>
-      )}
-      <input
-        type="date"
-        value={form.expenseDate}
-        onChange={(e) => setForm((p) => ({ ...p, expenseDate: e.target.value }))}
-        className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${submitAttempted && !form.expenseDate ? errorClass : ''}`}
-      />
-    </div>
-    {canManage && (
-      <button
-        type="button"
-        onClick={onManageCategories}
-        className="mt-3 text-xs text-slate-500 hover:text-slate-300"
-      >
-        Manage categories
-      </button>
-    )}
-    <div className="mt-4 flex items-center gap-4">
-      <button className="rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-slate-950" onClick={onSubmit}>
-        {isEditing ? 'Update Expense' : 'Add Expense'}
-      </button>
-      {isEditing && (
-        <div className="ml-auto">
-          {deletingId ? (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400">Are you sure?</span>
-              <button className="text-xs text-red-300" onClick={onConfirmDelete}>Confirm</button>
-              <button className="text-xs text-slate-400" onClick={onCancelDelete}>Cancel</button>
-            </div>
-          ) : (
-            <button className="text-xs text-red-400 hover:text-red-300" onClick={onRequestDelete}>
-              Delete expense
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  </div>
-);
 
 type Props = {
   expenses:           ExpenseItem[];
@@ -128,23 +21,27 @@ type Props = {
   projectId:          string;
   token:              string;
   onManageCategories: () => void;
+  onCreateCategory:   (name: string, parentId: string) => Promise<Category | null>;
+  onExpenseDataChanged: () => void;
 };
 
-const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, projectId, token, onManageCategories }: Props) => {
-  // Field users can add expenses but not edit/delete them, link budget lines or manage categories.
+const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, projectId, token, onManageCategories, onCreateCategory, onExpenseDataChanged }: Props) => {
+  // Field users can add expenses but not edit/delete them, link budget lines, manage categories or import.
   const manager = canManage(useRole());
   const [createOpen,       setCreateOpen]       = useState(false);
   const [submitAttempted,  setSubmitAttempted]  = useState(false);
   const [editingId,        setEditingId]        = useState<string | null>(null);
-  const [form,             setForm]             = useState<ExpenseForm>(emptyForm);
+  const [form,             setForm]             = useState<ExpenseFormValues>(emptyExpenseForm);
   const [error,            setError]            = useState<string | null>(null);
   const [deletingId,       setDeletingId]       = useState<string | null>(null);
+  const [importOpen,       setImportOpen]       = useState(false);
+  const history = useImportHistory(token, projectId, onExpenseDataChanged, manager);
 
   const closeForm = () => {
     setCreateOpen(false);
     setEditingId(null);
     setSubmitAttempted(false);
-    setForm(emptyForm);
+    setForm(emptyExpenseForm);
     setError(null);
     setDeletingId(null);
   };
@@ -164,6 +61,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
         categoryId:  form.categoryId,
         expenseDate: form.expenseDate,
         lineItemId:  form.lineItemId || undefined,
+        invoiceNumber: editingId ? form.invoiceNumber.trim() : form.invoiceNumber.trim() || undefined,
         projectId,
       }),
     });
@@ -185,7 +83,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
     setEditingId(expense.id);
     setCreateOpen(false);
     setSubmitAttempted(false);
-    setForm({ vendorId: expense.vendorId, description: expense.description, amount: expense.amount.toString(), categoryId: expense.categoryId, expenseDate: expense.expenseDate, lineItemId: expense.lineItemId ?? '' });
+    setForm({ vendorId: expense.vendorId, description: expense.description, amount: expense.amount.toString(), categoryId: expense.categoryId, expenseDate: expense.expenseDate, lineItemId: expense.lineItemId ?? '', invoiceNumber: expense.invoiceNumber ?? '' });
     setError(null);
     setDeletingId(null);
   };
@@ -197,6 +95,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
     vendors, categories, lineItems,
     canManage: manager,
     onManageCategories,
+    onCreateCategory,
     onSubmit: handleSubmit,
     onCancel: closeForm,
     onRequestDelete: () => setDeletingId(editingId),
@@ -217,6 +116,14 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
               <div className="text-sm text-slate-400">
                 Total: <span className="font-semibold text-slate-100">{fmt.format(totalSpend)}</span>
               </div>
+            )}
+            {manager && !createOpen && !editingId && (
+              <button
+                className="rounded-full border border-slate-700 px-4 py-2 text-xs text-slate-200"
+                onClick={() => setImportOpen(true)}
+              >
+                Import CSV
+              </button>
             )}
             {!createOpen && !editingId && (
               <button
@@ -255,7 +162,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
                       </div>
                     );
                   }
-                  const categoryName = categories.find((c) => c.id === expense.categoryId)?.name ?? expense.categoryId;
+                  const categoryName = categoryLabel(expense.categoryId, categories);
                   const vendorName   = vendors.find((v) => v.id === expense.vendorId)?.name ?? expense.vendorId;
                   const lineItemDesc = expense.lineItemId ? lineItems.find((li) => li.id === expense.lineItemId)?.description : undefined;
                   return (
@@ -265,6 +172,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
                         <div className="text-xs text-slate-400">
                           {expense.description} • {categoryName} • {expense.expenseDate}
                           {lineItemDesc && ` • ${lineItemDesc}`}
+                          {expense.invoiceNumber && ` • Inv #${expense.invoiceNumber}`}
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
@@ -286,6 +194,20 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
           )}
         </div>
       </div>
+
+      {manager && <ImportHistory imports={history.imports} error={history.error} onUndo={history.undo} />}
+
+      {importOpen && (
+        <ExpenseImportModal
+          token={token}
+          projectId={projectId}
+          categories={categories}
+          onCreateCategory={onCreateCategory}
+          onImported={() => { history.reload(); onExpenseDataChanged(); }}
+          onUndo={history.undo}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
     </div>
   );
 };

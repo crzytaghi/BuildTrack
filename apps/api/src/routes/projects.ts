@@ -5,6 +5,7 @@ import type { PrismaClient } from '@prisma/client';
 import { PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { r2, BUCKET, MAX_FILE_SIZE } from '../lib/r2.js';
+import { assignableCategoryError } from '../lib/categoryRules.js';
 import { MANAGERS, isManager, projectScope, type AuthUser, type Role } from '../lib/permissions.js';
 
 type ProjectPluginOptions = {
@@ -191,10 +192,14 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
         receiptFileKey: z.string().optional(),
         receiptFileName: z.string().optional(),
         receiptMimeType: z.string().optional(),
+        invoiceNumber: z.string().trim().max(100).optional().transform((v) => v || undefined),
       })
       .parse(req.body);
 
-    const id = `exp_${Date.now()}`;
+    const categoryError = await assignableCategoryError(prisma, project.companyId, body.categoryId);
+    if (categoryError) return reply.code(400).send({ error: categoryError });
+
+    const id = `exp_${randomUUID()}`;
     const expense = await prisma.expense.create({ data: { id, projectId, ...body } });
     return reply.code(201).send({ data: stripNulls(expense as Record<string, unknown>) });
   });
@@ -224,7 +229,7 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
 
     const where: Record<string, unknown> = { project: projectScope(authUser(req)) };
     if (query.projectId) where.projectId = query.projectId;
-    if (query.categoryId) where.categoryId = query.categoryId;
+    if (query.categoryId) where.OR = [{ categoryId: query.categoryId }, { category: { parentId: query.categoryId } }];
     if (query.fromDate || query.toDate) {
       const dateFilter: Record<string, string> = {};
       if (query.fromDate) dateFilter.gte = query.fromDate;
@@ -251,8 +256,14 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
         description: z.string().min(1).optional(),
         expenseDate: z.string().optional(),
         lineItemId: z.string().optional(),
+        invoiceNumber: z.string().trim().max(100).nullable().optional().transform((v) => (v === '' ? null : v)),
       })
       .parse(req.body);
+
+    if (body.categoryId) {
+      const categoryError = await assignableCategoryError(prisma, companyId, body.categoryId);
+      if (categoryError) return reply.code(400).send({ error: categoryError });
+    }
 
     const updated = await prisma.expense.update({ where: { id }, data: body });
     return { data: stripNulls(updated as Record<string, unknown>) };
@@ -281,43 +292,6 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
       await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: expense.receiptFileKey }));
     }
     await prisma.expense.delete({ where: { id } });
-    reply.code(204).send();
-  });
-
-  app.get('/categories', { preHandler: requireAuth }, async (req) => {
-    const { companyId } = (req as any).auth.user;
-    return { data: await prisma.category.findMany({ where: { companyId } }) };
-  });
-
-  app.post('/categories', { preHandler: requireManager }, async (req, reply) => {
-    const { companyId } = (req as any).auth.user;
-    const body = z.object({ name: z.string().min(1) }).parse(req.body);
-    const id = `cat_${Date.now()}`;
-    const category = await prisma.category.create({ data: { id, companyId, name: body.name } });
-    reply.code(201).send({ data: category });
-  });
-
-  app.patch('/categories/:id', { preHandler: requireManager }, async (req, reply) => {
-    const { companyId } = (req as any).auth.user;
-    const { id } = req.params as { id: string };
-    const body = z.object({ name: z.string().min(1) }).parse(req.body);
-    const existing = await prisma.category.findFirst({ where: { id, companyId } });
-    if (!existing) return reply.code(404).send({ error: 'Not found' });
-    const updated = await prisma.category.update({ where: { id }, data: { name: body.name } });
-    return { data: updated };
-  });
-
-  app.delete('/categories/:id', { preHandler: requireManager }, async (req, reply) => {
-    const { companyId } = (req as any).auth.user;
-    const { id } = req.params as { id: string };
-    const existing = await prisma.category.findFirst({ where: { id, companyId } });
-    if (!existing) return reply.code(404).send({ error: 'Not found' });
-    const expenseCount = await prisma.expense.count({ where: { categoryId: id } });
-    const lineItemCount = await prisma.budgetLineItem.count({ where: { categoryId: id } });
-    if (expenseCount > 0 || lineItemCount > 0) {
-      return reply.code(409).send({ error: 'Category is in use', expenseCount, lineItemCount });
-    }
-    await prisma.category.delete({ where: { id } });
     reply.code(204).send();
   });
 
@@ -433,6 +407,9 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
       })
       .parse(req.body);
 
+    const categoryError = await assignableCategoryError(prisma, companyId, body.categoryId);
+    if (categoryError) return reply.code(400).send({ error: categoryError });
+
     const id = `bli_${randomUUID()}`;
     const lineItem = await prisma.budgetLineItem.create({ data: { id, projectId, ...body } });
     reply.code(201).send({ data: stripNulls(lineItem as Record<string, unknown>) });
@@ -453,6 +430,11 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
         notes: z.string().optional(),
       })
       .parse(req.body);
+
+    if (body.categoryId) {
+      const categoryError = await assignableCategoryError(prisma, companyId, body.categoryId);
+      if (categoryError) return reply.code(400).send({ error: categoryError });
+    }
 
     const updated = await prisma.budgetLineItem.update({ where: { id }, data: body });
     return { data: stripNulls(updated as Record<string, unknown>) };
