@@ -46,6 +46,7 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
     lineItems, setLineItems,
     quotes,   setQuotes,
     vendors, categories, setCategories,
+    refreshExpenseData,
     loading, error,
   } = useProjectDetail(projectId, token);
 
@@ -196,6 +197,7 @@ const ProjectDetailView = ({ projectId, token, companyName, deletingProjectId, o
           token={token}
           onManageCategories={() => setCategoryModalOpen(true)}
           onCreateCategory={handleCreateCategory}
+          onExpenseDataChanged={refreshExpenseData}
         />
       )}
       {activeTab === 'settings' && (
