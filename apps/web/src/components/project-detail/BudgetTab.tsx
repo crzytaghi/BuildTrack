@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { getApiBase } from '../../lib/api';
 import type { BudgetLineItem, Category, ExpenseItem, ProjectItem, QuoteItem } from '../../types/projects';
+import CategoryPicker from '../CategoryPicker';
+import { categoryLabel } from '../../lib/categoryTree';
 
 const API_BASE = getApiBase();
 const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -18,9 +20,10 @@ type Props = {
   token:                string;
   projectId:            string;
   onManageCategories:   () => void;
+  onCreateCategory:     (name: string, parentId: string) => Promise<Category | null>;
 };
 
-const BudgetTab = ({ project, lineItems, setLineItems, quotes, setQuotes, expenses, vendors, categories, token, projectId, onManageCategories }: Props) => {
+const BudgetTab = ({ project, lineItems, setLineItems, quotes, setQuotes, expenses, vendors, categories, token, projectId, onManageCategories, onCreateCategory }: Props) => {
   // Line item form state
   const [selectedLineItemId,     setSelectedLineItemId]     = useState<string | null>(null);
   const [lineItemCreateOpen,     setLineItemCreateOpen]     = useState(false);
@@ -179,14 +182,13 @@ const BudgetTab = ({ project, lineItems, setLineItems, quotes, setQuotes, expens
               </div>
             )}
             <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              <select
+              <CategoryPicker
+                categories={categories}
                 value={lineItemForm.categoryId}
-                onChange={(e) => setLineItemForm((prev) => ({ ...prev, categoryId: e.target.value }))}
-                className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${lineItemSubmitAttempted && !lineItemForm.categoryId ? errorClass : ''}`}
-              >
-                <option value="">Select category</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+                onChange={(categoryId) => setLineItemForm((prev) => ({ ...prev, categoryId }))}
+                invalid={lineItemSubmitAttempted && !lineItemForm.categoryId}
+                onCreate={onCreateCategory}
+              />
               <input
                 value={lineItemForm.description}
                 onChange={(e) => setLineItemForm((prev) => ({ ...prev, description: e.target.value }))}
@@ -244,7 +246,7 @@ const BudgetTab = ({ project, lineItems, setLineItems, quotes, setQuotes, expens
             <div className="text-slate-400">No line items yet.</div>
           ) : (
             lineItems.map((item) => {
-              const categoryName = categories.find((c) => c.id === item.categoryId)?.name ?? item.categoryId;
+              const categoryName = categoryLabel(item.categoryId, categories);
               const itemQuotes   = quotes.filter((q) => q.lineItemId === item.id);
               const isSelected   = selectedLineItemId === item.id;
               const spent        = expenses.filter((e) => e.lineItemId === item.id).reduce((sum, e) => sum + e.amount, 0);

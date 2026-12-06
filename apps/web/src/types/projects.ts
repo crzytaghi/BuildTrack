@@ -118,6 +118,8 @@ export type ExpenseItem = {
 export type Category = {
   id: string;
   name: string;
+  parentId?: string | null;
+  keywords?: string[];
 };
 
 export type ExpenseFormState = {
