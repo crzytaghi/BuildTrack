@@ -165,6 +165,22 @@ describe('import history and undo', () => {
     expect((await call('GET', `/projects/${projectId}/expense-imports`)).json().data).toHaveLength(1);
   });
 
+  it('undo removes vendors the import created unless something else now uses them', async () => {
+    const record = (await runImport(sheet.slice(2, 4), { commit: true })).json().data.import;
+    const vendors = (await call('GET', '/vendors')).json().data as { id: string; name: string }[];
+    const homeDepot = vendors.find((v) => v.name === 'Home Depot')!;
+    const categoryId = (await call('GET', `/projects/${projectId}/expenses`)).json().data[0].categoryId;
+    await call('POST', `/projects/${projectId}/expenses`, {
+      vendorId: homeDepot.id, categoryId, amount: 12, description: 'Added by hand', expenseDate: '2026-01-05',
+    });
+
+    const undo = (await call('DELETE', `/expense-imports/${record.id}`)).json().data;
+    expect(undo).toEqual({ deletedCount: 2, deletedVendorCount: 1 });
+    const names = ((await call('GET', '/vendors')).json().data as { name: string }[]).map((v) => v.name);
+    expect(names).toContain('Home Depot');
+    expect(names).not.toContain('Grogan Building Supply');
+  });
+
   it('will not undo another company\'s import', async () => {
     const record = (await runImport(sheet.slice(0, 2), { commit: true })).json().data.import;
     const other = await signup('other@builder.com');

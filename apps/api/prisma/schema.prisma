@@ -161,6 +161,8 @@ model ExpenseImport {
   rowCount  Int
   total     Float
   createdAt String
+  /// Vendors this import created, so undo can remove the ones nothing else uses.
+  vendorIds String[]  @default([])
   company   Company   @relation(fields: [companyId], references: [id])
   project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   expenses  Expense[]

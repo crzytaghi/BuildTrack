@@ -211,9 +211,11 @@ const expenseImportRoutes = async (app: FastifyInstance, options: PluginOptions)
 
     const batch = await prisma.$transaction(async (tx) => {
       const vendorIds = new Map(vendors.map((v) => [normalizeName(v.name), v.id]));
+      const createdVendorIds: string[] = [];
       for (const name of newVendorNames) {
         const vendor = await tx.vendor.create({ data: { id: `vendor_${randomUUID()}`, companyId, name } });
         vendorIds.set(normalizeName(name), vendor.id);
+        createdVendorIds.push(vendor.id);
       }
 
       // Remember each manual match as a keyword so the next import maps it automatically.
@@ -235,6 +237,7 @@ const expenseImportRoutes = async (app: FastifyInstance, options: PluginOptions)
           rowCount: importable.length,
           total: summary.importTotal,
           createdAt: new Date().toISOString(),
+          vendorIds: createdVendorIds,
         },
       });
       await tx.expense.createMany({
@@ -274,12 +277,16 @@ const expenseImportRoutes = async (app: FastifyInstance, options: PluginOptions)
     const { id } = req.params as { id: string };
     const record = await prisma.expenseImport.findFirst({ where: { id, companyId } });
     if (!record) return reply.code(404).send({ error: 'Not found' });
-    const deleted = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const { count } = await tx.expense.deleteMany({ where: { importId: id } });
       await tx.expenseImport.delete({ where: { id } });
-      return count;
+      // Remove vendors this import created, unless something else now uses them.
+      const vendors = await tx.vendor.deleteMany({
+        where: { id: { in: record.vendorIds }, companyId, expenses: { none: {} }, quotes: { none: {} } },
+      });
+      return { deletedCount: count, deletedVendorCount: vendors.count };
     });
-    return { data: { deletedCount: deleted } };
+    return { data: result };
   });
 };
 
