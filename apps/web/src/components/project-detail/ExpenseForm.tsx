@@ -16,10 +16,7 @@ type FormProps = {
   vendors:            { id: string; name: string }[];
   categories:         Category[];
   lineItems:          BudgetLineItem[];
-<<<<<<< HEAD
   canManage:          boolean;
-=======
->>>>>>> origin/main
   onManageCategories: () => void;
   onCreateCategory:   (name: string, parentId: string) => Promise<Category | null>;
   onSubmit:           () => void;
@@ -29,11 +26,7 @@ type FormProps = {
   onConfirmDelete:    () => void;
 };
 
-<<<<<<< HEAD
 const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletingId, vendors, categories, lineItems, canManage, onManageCategories, onCreateCategory, onSubmit, onCancel, onRequestDelete, onCancelDelete, onConfirmDelete }: FormProps) => (
-=======
-const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletingId, vendors, categories, lineItems, onManageCategories, onCreateCategory, onSubmit, onCancel, onRequestDelete, onCancelDelete, onConfirmDelete }: FormProps) => (
->>>>>>> origin/main
   <div className="rounded-2xl border border-slate-800 bg-surface/60 p-5">
     <div className="flex items-center justify-between">
       <div className="text-sm font-semibold text-slate-200">{isEditing ? 'Edit Expense' : 'New Expense'}</div>
@@ -70,14 +63,9 @@ const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletin
         value={form.categoryId}
         onChange={(categoryId) => setForm((p) => ({ ...p, categoryId }))}
         invalid={submitAttempted && !form.categoryId}
-<<<<<<< HEAD
         onCreate={canManage ? onCreateCategory : undefined}
       />
       {canManage && (
-=======
-        onCreate={onCreateCategory}
-      />
->>>>>>> origin/main
       <select
         value={form.lineItemId}
         onChange={(e) => setForm((p) => ({ ...p, lineItemId: e.target.value }))}
@@ -86,10 +74,7 @@ const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletin
         <option value="">No line item (optional)</option>
         {lineItems.map((li) => <option key={li.id} value={li.id}>{li.description}</option>)}
       </select>
-<<<<<<< HEAD
       )}
-=======
->>>>>>> origin/main
       <input
         type="date"
         value={form.expenseDate}
@@ -104,7 +89,6 @@ const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletin
         className="rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800"
       />
     </div>
-<<<<<<< HEAD
     {canManage && (
       <button
         type="button"
@@ -114,15 +98,6 @@ const ExpenseForm = ({ form, setForm, submitAttempted, error, isEditing, deletin
         Manage categories
       </button>
     )}
-=======
-    <button
-      type="button"
-      onClick={onManageCategories}
-      className="mt-3 text-xs text-slate-500 hover:text-slate-300"
-    >
-      Manage categories
-    </button>
->>>>>>> origin/main
     <div className="mt-4 flex items-center gap-4">
       <button className="rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-slate-950" onClick={onSubmit}>
         {isEditing ? 'Update Expense' : 'Add Expense'}
