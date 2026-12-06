@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { getApiBase } from '../../lib/api';
+import { useRole } from '../../context/CurrentUserContext';
+import { canManage } from '../../lib/permissions';
 import type { BudgetLineItem, Category, ExpenseItem } from '../../types/projects';
 import ExpenseForm, { emptyExpenseForm, type ExpenseFormValues } from './ExpenseForm';
 import { categoryLabel } from '../../lib/categoryTree';
@@ -24,6 +26,8 @@ type Props = {
 };
 
 const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, projectId, token, onManageCategories, onCreateCategory, onExpenseDataChanged }: Props) => {
+  // Field users can add expenses but not edit/delete them, link budget lines, manage categories or import.
+  const manager = canManage(useRole());
   const [createOpen,       setCreateOpen]       = useState(false);
   const [submitAttempted,  setSubmitAttempted]  = useState(false);
   const [editingId,        setEditingId]        = useState<string | null>(null);
@@ -31,7 +35,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
   const [error,            setError]            = useState<string | null>(null);
   const [deletingId,       setDeletingId]       = useState<string | null>(null);
   const [importOpen,       setImportOpen]       = useState(false);
-  const history = useImportHistory(token, projectId, onExpenseDataChanged);
+  const history = useImportHistory(token, projectId, onExpenseDataChanged, manager);
 
   const closeForm = () => {
     setCreateOpen(false);
@@ -89,6 +93,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
   const sharedFormProps = {
     form, setForm, submitAttempted, error,
     vendors, categories, lineItems,
+    canManage: manager,
     onManageCategories,
     onCreateCategory,
     onSubmit: handleSubmit,
@@ -112,7 +117,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
                 Total: <span className="font-semibold text-slate-100">{fmt.format(totalSpend)}</span>
               </div>
             )}
-            {!createOpen && !editingId && (
+            {manager && !createOpen && !editingId && (
               <button
                 className="rounded-full border border-slate-700 px-4 py-2 text-xs text-slate-200"
                 onClick={() => setImportOpen(true)}
@@ -172,12 +177,14 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="text-sm font-semibold text-slate-100">{fmt.format(expense.amount)}</div>
-                        <button
-                          className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-200"
-                          onClick={() => openEdit(expense)}
-                        >
-                          Edit
-                        </button>
+                        {manager && (
+                          <button
+                            className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-200"
+                            onClick={() => openEdit(expense)}
+                          >
+                            Edit
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -188,7 +195,7 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
         </div>
       </div>
 
-      <ImportHistory imports={history.imports} error={history.error} onUndo={history.undo} />
+      {manager && <ImportHistory imports={history.imports} error={history.error} onUndo={history.undo} />}
 
       {importOpen && (
         <ExpenseImportModal
