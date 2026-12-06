@@ -68,3 +68,14 @@ describe('searchCategories', () => {
     expect(ids('site')).not.toContain('site');
   });
 });
+describe('searchCategories keyword matching', () => {
+  it('does not match a keyword in the middle of a word', () => {
+    const cats: Category[] = [
+      { id: 'mep', name: 'MEP' },
+      { id: 'plumbing', name: 'Plumbing Labor', parentId: 'mep', keywords: ['Plumber'] },
+      { id: 'framing', name: 'Framing' },
+      { id: 'lumber', name: 'Lumber & Siding', parentId: 'framing' },
+    ];
+    expect(searchCategories('lumber', cats).map((m) => m.category.id)).toEqual(['lumber']);
+  });
+});

@@ -35,7 +35,8 @@ const fieldScore = (field: string, token: string, weights: [number, number, numb
 
 /**
  * Ranks assignable categories against a free-text query, matching the category name, its main
- * category's name, and its keywords. Every word in the query must match something.
+ * category's name, and its keywords. Every word in the query must match something; keywords and
+ * main names only match from the start of a word, so "lumber" doesn't hit "Plumber".
  */
 export const searchCategories = (query: string, categories: Category[]): CategoryMatch[] => {
   const q = query.trim().toLowerCase();
@@ -60,10 +61,10 @@ export const searchCategories = (query: string, categories: Category[]): Categor
     let allTokensMatch = true;
     for (const token of tokens) {
       const nameScore = fieldScore(name, token, [100, 80, 50]);
-      const mainScore = fieldScore(mainName, token, [40, 30, 20]);
+      const mainScore = fieldScore(mainName, token, [40, 30, 0]);
       let keywordScore = 0;
       keywords.forEach((k, i) => {
-        const s = fieldScore(k, token, [70, 45, 35]);
+        const s = fieldScore(k, token, [70, 45, 0]);
         if (s > keywordScore) {
           keywordScore = s;
           if (s > nameScore) matchedKeyword = category.keywords?.[i];
