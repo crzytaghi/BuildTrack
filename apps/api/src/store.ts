@@ -94,6 +94,7 @@ export const resetDb = async () => {
   await prisma.document.deleteMany();
   await prisma.quote.deleteMany();
   await prisma.expense.deleteMany();
+  await prisma.expenseImport.deleteMany();
   await prisma.session.deleteMany();
   await prisma.task.deleteMany();
   await prisma.budgetLineItem.deleteMany();

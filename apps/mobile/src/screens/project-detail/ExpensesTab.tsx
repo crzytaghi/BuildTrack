@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getApiBase } from '../../lib/api';
 import PickerModal from '../../components/PickerModal';
 import CategoryPickerModal from '../../components/CategoryPickerModal';
+import LabeledInput from '../../components/LabeledInput';
 import { categoryLabel } from '../../lib/categoryTree';
 import { colors, fontSize, radius, spacing } from '../../theme';
 import type { BudgetLineItem, Category, ExpenseItem, ProjectItem, VendorItem } from '../../types';
@@ -14,8 +15,8 @@ import type { ProjectsStackParamList } from '../../navigation/ProjectsStack';
 
 const API_BASE = getApiBase();
 
-type ExpenseForm = { vendorId: string; description: string; amount: string; categoryId: string; expenseDate: string; lineItemId: string };
-const emptyForm: ExpenseForm = { vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '' };
+type ExpenseForm = { vendorId: string; description: string; amount: string; categoryId: string; expenseDate: string; lineItemId: string; invoiceNumber: string };
+const emptyForm: ExpenseForm = { vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '', invoiceNumber: '' };
 
 const formatDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -49,7 +50,7 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
 
   const openCreate = () => { setForm(emptyForm); setEditingId(null); setError(null); setShowForm(true); };
   const openEdit = (e: ExpenseItem) => {
-    setForm({ vendorId: e.vendorId, description: e.description, amount: String(e.amount), categoryId: e.categoryId, expenseDate: e.expenseDate, lineItemId: e.lineItemId ?? '' });
+    setForm({ vendorId: e.vendorId, description: e.description, amount: String(e.amount), categoryId: e.categoryId, expenseDate: e.expenseDate, lineItemId: e.lineItemId ?? '', invoiceNumber: e.invoiceNumber ?? '' });
     setEditingId(e.id); setError(null); setShowForm(true);
   };
   const closeForm = () => { setShowForm(false); setEditingId(null); setForm(emptyForm); setError(null); };
@@ -64,6 +65,8 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
       amount: Number(form.amount), categoryId: form.categoryId,
       expenseDate: form.expenseDate,
       lineItemId: form.lineItemId || undefined,
+      // Editing sends '' to clear the invoice #; creating leaves it out when blank.
+      invoiceNumber: editingId ? form.invoiceNumber.trim() : form.invoiceNumber.trim() || undefined,
     };
     const url = editingId ? `${API_BASE}/expenses/${editingId}` : `${API_BASE}/projects/${project.id}/expenses`;
     const res = await fetch(url, {
@@ -118,23 +121,19 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
             </Text>
           </TouchableOpacity>
 
-          <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginBottom: spacing.xs }}>Description *</Text>
-          <TextInput
+          <LabeledInput
+            label="Description *"
             value={form.description}
             onChangeText={(v) => setForm((p) => ({ ...p, description: v }))}
             placeholder="Enter description"
-            placeholderTextColor={colors.textMuted}
-            style={{ backgroundColor: colors.inputBg, color: colors.textPrimary, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, marginBottom: spacing.md }}
           />
 
-          <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginBottom: spacing.xs }}>Amount *</Text>
-          <TextInput
+          <LabeledInput
+            label="Amount *"
             value={form.amount}
             onChangeText={(v) => setForm((p) => ({ ...p, amount: v }))}
             placeholder="0.00"
-            placeholderTextColor={colors.textMuted}
             keyboardType="numeric"
-            style={{ backgroundColor: colors.inputBg, color: colors.textPrimary, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, marginBottom: spacing.md }}
           />
 
           <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginBottom: spacing.xs }}>Category *</Text>
@@ -155,6 +154,15 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
               style={{ backgroundColor: colors.inputBg, color: colors.textPrimary, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, marginBottom: spacing.md }}
             />
           </TouchableOpacity>
+
+          <LabeledInput
+            label="Invoice # (optional)"
+            value={form.invoiceNumber}
+            onChangeText={(v) => setForm((p) => ({ ...p, invoiceNumber: v }))}
+            placeholder="e.g. 959942"
+            maxLength={100}
+            autoCapitalize="none"
+          />
 
           <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginBottom: spacing.xs }}>Line Item</Text>
           <TouchableOpacity onPress={() => setOpenPicker('lineItem')} style={{ backgroundColor: colors.inputBg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, marginBottom: spacing.lg }}>
@@ -190,6 +198,7 @@ const ExpensesTab = ({ project, expenses, setExpenses, vendors, categories, setC
             </View>
             <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginTop: spacing.xs }}>
               {vendorMap[item.vendorId] ?? 'Unknown vendor'} · {item.expenseDate}
+              {item.invoiceNumber ? ` · Inv #${item.invoiceNumber}` : ''}
             </Text>
             <TouchableOpacity
               onPress={() => openEdit(item)}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getApiBase } from '../lib/api';
 import type { BudgetLineItem, Category, ExpenseItem, ProjectItem, QuoteItem, TaskItem } from '../types/projects';
 
@@ -20,6 +20,8 @@ export interface ProjectDetailData {
   setLineItems:  React.Dispatch<React.SetStateAction<BudgetLineItem[]>>;
   setQuotes:     React.Dispatch<React.SetStateAction<QuoteItem[]>>;
   setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
+  /** Reloads expenses, vendors and categories without the full-page loading state (after a CSV import or undo). */
+  refreshExpenseData: () => Promise<void>;
 }
 
 export const useProjectDetail = (projectId: string, token: string): ProjectDetailData => {
@@ -76,5 +78,21 @@ export const useProjectDetail = (projectId: string, token: string): ProjectDetai
     })();
   }, [projectId, token]);
 
-  return { project, tasks, expenses, lineItems, quotes, vendors, categories, loading, error, setProject, setTasks, setExpenses, setLineItems, setQuotes, setCategories };
+  const refreshExpenseData = useCallback(async () => {
+    const headers = { Authorization: `Bearer ${token}` };
+    const get = async <T,>(path: string) => {
+      const res = await fetch(`${API_BASE}${path}`, { headers });
+      return res.ok ? ((await res.json()) as { data: T }).data : null;
+    };
+    const [ed, vd, cd] = await Promise.all([
+      get<ExpenseItem[]>(`/projects/${projectId}/expenses`),
+      get<{ id: string; name: string }[]>('/vendors'),
+      get<Category[]>('/categories'),
+    ]);
+    if (ed) setExpenses(ed);
+    if (vd) setVendors(vd);
+    if (cd) setCategories(cd);
+  }, [projectId, token]);
+
+  return { refreshExpenseData, project, tasks, expenses, lineItems, quotes, vendors, categories, loading, error, setProject, setTasks, setExpenses, setLineItems, setQuotes, setCategories };
 };

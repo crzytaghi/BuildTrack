@@ -12,6 +12,7 @@ import companyRoutes from './routes/company.js';
 import documentRoutes from './routes/documents.js';
 import invoiceRoutes from './routes/invoices.js';
 import categoryRoutes from './routes/categories.js';
+import expenseImportRoutes from './routes/expenseImport.js';
 import memberRoutes from './routes/members.js';
 import type { Role } from './lib/permissions.js';
 
@@ -94,6 +95,7 @@ export const buildApp = async () => {
   await app.register(invoiceRoutes, { prefix: API_PREFIX, prisma, authorize });
   await app.register(memberRoutes, { prefix: API_PREFIX, prisma, authorize, hashPassword, createSession });
   await app.register(categoryRoutes, { prefix: API_PREFIX, prisma, requireAuth, authorize });
+  await app.register(expenseImportRoutes, { prefix: API_PREFIX, prisma, authorize });
 
   return app;
 };

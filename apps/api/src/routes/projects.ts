@@ -185,13 +185,14 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
         receiptFileKey: z.string().optional(),
         receiptFileName: z.string().optional(),
         receiptMimeType: z.string().optional(),
+        invoiceNumber: z.string().trim().max(100).optional().transform((v) => v || undefined),
       })
       .parse(req.body);
 
     const categoryError = await assignableCategoryError(prisma, project.companyId, body.categoryId);
     if (categoryError) return reply.code(400).send({ error: categoryError });
 
-    const id = `exp_${Date.now()}`;
+    const id = `exp_${randomUUID()}`;
     const expense = await prisma.expense.create({ data: { id, projectId, ...body } });
     return reply.code(201).send({ data: stripNulls(expense as Record<string, unknown>) });
   });
@@ -248,6 +249,7 @@ const projectRoutes = async (app: FastifyInstance, options: ProjectPluginOptions
         description: z.string().min(1).optional(),
         expenseDate: z.string().optional(),
         lineItemId: z.string().optional(),
+        invoiceNumber: z.string().trim().max(100).nullable().optional().transform((v) => (v === '' ? null : v)),
       })
       .parse(req.body);
 

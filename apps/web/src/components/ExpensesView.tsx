@@ -230,6 +230,13 @@ const ExpensesView = ({
                         onChange={(e) => onFormChange({ ...form, expenseDate: e.target.value })}
                         className={`rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800 ${missingDate ? errorClass : ''}`}
                       />
+                      <input
+                        value={form.invoiceNumber}
+                        onChange={(e) => onFormChange({ ...form, invoiceNumber: e.target.value })}
+                        placeholder="Invoice # (optional)"
+                        maxLength={100}
+                        className="rounded-xl bg-surface px-4 py-3 text-slate-100 outline-none ring-1 ring-slate-800"
+                      />
                     </div>
                     {!editingExpenseId && (
                       <div className="mt-4">
@@ -287,6 +294,7 @@ const ExpensesView = ({
                             <div className="text-xs text-slate-400">
                               {expense.description} • {projectName} • {categoryName} • {expense.expenseDate}
                               {lineItemDesc && ` • ${lineItemDesc}`}
+                              {expense.invoiceNumber && ` • Inv #${expense.invoiceNumber}`}
                             </div>
                           </div>
                           <div className="flex items-center gap-3">

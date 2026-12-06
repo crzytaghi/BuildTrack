@@ -12,7 +12,7 @@ export const useExpenses = (token: string | null, user: User | null) => {
   const [expensesError, setExpensesError] = useState<string | null>(null);
   const [expenseFilters, setExpenseFilters] = useState({ projectId: '', categoryId: '', fromDate: '', toDate: '' });
   const [expenseForm, setExpenseForm] = useState<ExpenseFormState>({
-    projectId: '', vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '',
+    projectId: '', vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '', invoiceNumber: '',
   });
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [expenseCreateOpen, setExpenseCreateOpen] = useState(false);
@@ -67,7 +67,7 @@ export const useExpenses = (token: string | null, user: User | null) => {
   }, [token, user, lineItems.length]);
 
   const resetExpenseForm = () => {
-    setExpenseForm({ projectId: '', vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '' });
+    setExpenseForm({ projectId: '', vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '', invoiceNumber: '' });
     setEditingExpenseId(null);
     setExpenseSubmitAttempted(false);
     setReceiptFile(null);
@@ -123,6 +123,7 @@ export const useExpenses = (token: string | null, user: User | null) => {
         description: expenseForm.description.trim(),
         expenseDate: expenseForm.expenseDate,
         lineItemId: expenseForm.lineItemId || undefined,
+        invoiceNumber: editingExpenseId ? expenseForm.invoiceNumber.trim() : expenseForm.invoiceNumber.trim() || undefined,
         ...receiptPayload,
       }),
     });
@@ -145,6 +146,7 @@ export const useExpenses = (token: string | null, user: User | null) => {
       categoryId: expense.categoryId,
       expenseDate: expense.expenseDate,
       lineItemId: expense.lineItemId ?? '',
+      invoiceNumber: expense.invoiceNumber ?? '',
     });
   };
 
@@ -168,7 +170,7 @@ export const useExpenses = (token: string | null, user: User | null) => {
   const onCreateExpense = () => {
     setExpenseCreateOpen(true);
     setEditingExpenseId(null);
-    setExpenseForm({ projectId: '', vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '' });
+    setExpenseForm({ projectId: '', vendorId: '', description: '', amount: '', categoryId: '', expenseDate: '', lineItemId: '', invoiceNumber: '' });
     setExpenseSubmitAttempted(false);
   };
 
