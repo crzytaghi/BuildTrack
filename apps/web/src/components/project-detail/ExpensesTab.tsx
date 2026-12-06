@@ -26,8 +26,11 @@ type Props = {
 };
 
 const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, projectId, token, onManageCategories, onCreateCategory, onExpenseDataChanged }: Props) => {
+<<<<<<< HEAD
   // Field users can add expenses but not edit/delete them, link budget lines, manage categories or import.
   const manager = canManage(useRole());
+=======
+>>>>>>> origin/main
   const [createOpen,       setCreateOpen]       = useState(false);
   const [submitAttempted,  setSubmitAttempted]  = useState(false);
   const [editingId,        setEditingId]        = useState<string | null>(null);
@@ -35,7 +38,11 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
   const [error,            setError]            = useState<string | null>(null);
   const [deletingId,       setDeletingId]       = useState<string | null>(null);
   const [importOpen,       setImportOpen]       = useState(false);
+<<<<<<< HEAD
   const history = useImportHistory(token, projectId, onExpenseDataChanged, manager);
+=======
+  const history = useImportHistory(token, projectId, onExpenseDataChanged);
+>>>>>>> origin/main
 
   const closeForm = () => {
     setCreateOpen(false);
@@ -127,6 +134,14 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
             )}
             {!createOpen && !editingId && (
               <button
+                className="rounded-full border border-slate-700 px-4 py-2 text-xs text-slate-200"
+                onClick={() => setImportOpen(true)}
+              >
+                Import CSV
+              </button>
+            )}
+            {!createOpen && !editingId && (
+              <button
                 className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-slate-950"
                 onClick={() => { setCreateOpen(true); setEditingId(null); }}
               >
@@ -195,7 +210,11 @@ const ExpensesTab = ({ expenses, setExpenses, lineItems, vendors, categories, pr
         </div>
       </div>
 
+<<<<<<< HEAD
       {manager && <ImportHistory imports={history.imports} error={history.error} onUndo={history.undo} />}
+=======
+      <ImportHistory imports={history.imports} error={history.error} onUndo={history.undo} />
+>>>>>>> origin/main
 
       {importOpen && (
         <ExpenseImportModal
