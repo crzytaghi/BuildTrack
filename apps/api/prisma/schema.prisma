@@ -98,10 +98,15 @@ model Category {
   companyId String
   company   Company          @relation(fields: [companyId], references: [id])
   name      String
+  parentId  String?
+  parent    Category?        @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children  Category[]       @relation("CategoryTree")
+  keywords  String[]         @default([])
   expenses  Expense[]
   lineItems BudgetLineItem[]
 
   @@index([companyId])
+  @@index([parentId])
 }
 
 model Vendor {

@@ -11,6 +11,7 @@ import healthRoutes from './routes/health.js';
 import companyRoutes from './routes/company.js';
 import documentRoutes from './routes/documents.js';
 import invoiceRoutes from './routes/invoices.js';
+import categoryRoutes from './routes/categories.js';
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 
@@ -76,6 +77,7 @@ export const buildApp = async () => {
   await app.register(companyRoutes, { prefix: API_PREFIX, prisma, requireAuth });
   await app.register(documentRoutes, { prefix: API_PREFIX, prisma, requireAuth });
   await app.register(invoiceRoutes, { prefix: API_PREFIX, prisma, requireAuth });
+  await app.register(categoryRoutes, { prefix: API_PREFIX, prisma, requireAuth });
 
   return app;
 };

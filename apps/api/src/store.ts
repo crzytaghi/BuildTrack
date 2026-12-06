@@ -102,6 +102,8 @@ const SEED_COMPANY_ID = 'company_seed';
 const SEED_SALT = 'seed_salt_fixed';
 
 export const seed = async () => {
+  // The demo login's password is public in this repo, so never create it on a deployed server.
+  if (process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT_NAME) return;
   const existing = await prisma.company.findUnique({ where: { id: SEED_COMPANY_ID } });
   if (existing) return;
 
