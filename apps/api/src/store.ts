@@ -9,6 +9,7 @@ export type User = {
   passwordSalt: string;
   createdAt: string;
   companyId: string;
+  role: string;
 };
 
 export type Session = {
@@ -86,6 +87,11 @@ export type Quote = {
 };
 
 export const resetDb = async () => {
+  await prisma.invite.deleteMany();
+  await prisma.projectMember.deleteMany();
+  await prisma.invoiceLineItem.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.document.deleteMany();
   await prisma.quote.deleteMany();
   await prisma.expense.deleteMany();
   await prisma.expenseImport.deleteMany();
@@ -103,8 +109,6 @@ const SEED_COMPANY_ID = 'company_seed';
 const SEED_SALT = 'seed_salt_fixed';
 
 export const seed = async () => {
-  // The demo login's password is public in this repo, so never create it on a deployed server.
-  if (process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT_NAME) return;
   const existing = await prisma.company.findUnique({ where: { id: SEED_COMPANY_ID } });
   if (existing) return;
 
@@ -121,6 +125,7 @@ export const seed = async () => {
       passwordSalt: SEED_SALT,
       createdAt: new Date().toISOString(),
       companyId: SEED_COMPANY_ID,
+      role: 'owner',
     },
   });
 

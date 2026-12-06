@@ -6,10 +6,11 @@ import {
   cleanInvoiceNumber, isDuplicate, normalizeName, parseAmount, resolveDates,
   type DupKey, type Issue, type RawImportRow,
 } from '../lib/importRows.js';
+import { MANAGERS, type Role } from '../lib/permissions.js';
 
 type PluginOptions = {
   prisma: PrismaClient;
-  requireAuth: (req: any, reply: any) => Promise<void>;
+  authorize: (roles: readonly Role[]) => (req: any, reply: any) => Promise<void>;
 };
 
 const MAX_ROWS = 2000;
@@ -48,11 +49,13 @@ type CategoryResolution = { name: string; rows: number; categoryId: string | nul
 const cents = (n: number) => Math.round(n * 100);
 
 const expenseImportRoutes = async (app: FastifyInstance, options: PluginOptions) => {
-  const { requireAuth, prisma } = options;
+  const { authorize, prisma } = options;
+  // Importing creates vendors and category keywords and undo deletes expenses, so like those actions it's owners and managers only.
+  const requireManager = authorize(MANAGERS);
 
   const findProject = (id: string, companyId: string) => prisma.project.findFirst({ where: { id, companyId } });
 
-  app.post('/projects/:id/expenses/import', { preHandler: requireAuth, bodyLimit: 5 * 1024 * 1024 }, async (req, reply) => {
+  app.post('/projects/:id/expenses/import', { preHandler: requireManager, bodyLimit: 5 * 1024 * 1024 }, async (req, reply) => {
     const { companyId } = (req as any).auth.user;
     const projectId = (req.params as { id: string }).id;
     if (!(await findProject(projectId, companyId))) return reply.code(404).send({ error: 'Not found' });
@@ -260,7 +263,7 @@ const expenseImportRoutes = async (app: FastifyInstance, options: PluginOptions)
     return reply.code(201).send({ data: { ...result, import: batch } });
   });
 
-  app.get('/projects/:id/expense-imports', { preHandler: requireAuth }, async (req, reply) => {
+  app.get('/projects/:id/expense-imports', { preHandler: requireManager }, async (req, reply) => {
     const { companyId } = (req as any).auth.user;
     const projectId = (req.params as { id: string }).id;
     if (!(await findProject(projectId, companyId))) return reply.code(404).send({ error: 'Not found' });
@@ -272,7 +275,7 @@ const expenseImportRoutes = async (app: FastifyInstance, options: PluginOptions)
     return { data: imports.map(({ _count, ...rest }) => ({ ...rest, remaining: _count.expenses })) };
   });
 
-  app.delete('/expense-imports/:id', { preHandler: requireAuth }, async (req, reply) => {
+  app.delete('/expense-imports/:id', { preHandler: requireManager }, async (req, reply) => {
     const { companyId } = (req as any).auth.user;
     const { id } = req.params as { id: string };
     const record = await prisma.expenseImport.findFirst({ where: { id, companyId } });

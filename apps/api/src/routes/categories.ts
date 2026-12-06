@@ -4,17 +4,21 @@ import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { CATEGORY_TEMPLATE, createTemplateCategories } from '../lib/categoryTemplate.js';
 import { categoryUsage } from '../lib/categoryRules.js';
+import { MANAGERS, type Role } from '../lib/permissions.js';
 
 type CategoryPluginOptions = {
   prisma: PrismaClient;
   requireAuth: (req: any, reply: any) => Promise<void>;
+  authorize: (roles: readonly Role[]) => (req: any, reply: any) => Promise<void>;
 };
 
 const keywordsSchema = z.array(z.string().trim().min(1).max(80)).max(50);
 const norm = (s: string) => s.trim().toLowerCase();
 
 const categoryRoutes = async (app: FastifyInstance, options: CategoryPluginOptions) => {
-  const { requireAuth, prisma } = options;
+  const { requireAuth, authorize, prisma } = options;
+  // Anyone signed in can list categories (field users pick them on expenses); only owners and managers change them.
+  const requireManager = authorize(MANAGERS);
 
   const listCategories = (companyId: string) =>
     prisma.category.findMany({ where: { companyId }, orderBy: { name: 'asc' } });
@@ -42,7 +46,7 @@ const categoryRoutes = async (app: FastifyInstance, options: CategoryPluginOptio
     return { data: await listCategories(companyId) };
   });
 
-  app.post('/categories', { preHandler: requireAuth }, async (req, reply) => {
+  app.post('/categories', { preHandler: requireManager }, async (req, reply) => {
     const { companyId } = (req as any).auth.user;
     const body = z
       .object({ name: z.string().trim().min(1), parentId: z.string().optional(), keywords: keywordsSchema.optional() })
@@ -62,7 +66,7 @@ const categoryRoutes = async (app: FastifyInstance, options: CategoryPluginOptio
     return reply.code(201).send({ data: category });
   });
 
-  app.patch('/categories/:id', { preHandler: requireAuth }, async (req, reply) => {
+  app.patch('/categories/:id', { preHandler: requireManager }, async (req, reply) => {
     const { companyId } = (req as any).auth.user;
     const { id } = req.params as { id: string };
     const body = z
@@ -96,7 +100,7 @@ const categoryRoutes = async (app: FastifyInstance, options: CategoryPluginOptio
     return { data: updated };
   });
 
-  app.delete('/categories/:id', { preHandler: requireAuth }, async (req, reply) => {
+  app.delete('/categories/:id', { preHandler: requireManager }, async (req, reply) => {
     const { companyId } = (req as any).auth.user;
     const { id } = req.params as { id: string };
     const existing = await prisma.category.findFirst({
@@ -116,7 +120,7 @@ const categoryRoutes = async (app: FastifyInstance, options: CategoryPluginOptio
   });
 
   /** Replaces unused flat categories with the recommended main/sub structure. Categories in use are kept. */
-  app.post('/categories/apply-template', { preHandler: requireAuth }, async (req) => {
+  app.post('/categories/apply-template', { preHandler: requireManager }, async (req) => {
     const { companyId } = (req as any).auth.user;
     const templateMains = new Set(CATEGORY_TEMPLATE.map((m) => norm(m.name)));
     await prisma.$transaction(async (tx) => {
